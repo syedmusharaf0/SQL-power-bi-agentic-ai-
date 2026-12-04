@@ -1,0 +1,69 @@
+"""MySQL MCP server. Separate process, separate credentials."""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+
+from mcp.server.fastmcp import FastMCP
+
+from enterprise_data_agent.approvals import ApprovalStore
+from enterprise_data_agent.audit import AuditLogger
+from enterprise_data_agent.config import Settings
+from enterprise_data_agent.sql.mysql import MySqlAdapter
+from enterprise_data_agent.sql.views import ViewService
+from enterprise_data_agent.sql.writes import WriteService
+
+settings = Settings.from_env()
+adapter = MySqlAdapter(settings.mysql, settings.query_timeout_seconds)
+approvals = ApprovalStore(settings.approval_db_path)
+audit = AuditLogger(settings.audit_log_path)
+writes = WriteService(adapter, approvals, audit, allow_writes=settings.allow_writes,
+                      max_affected_rows=settings.max_affected_rows)
+views = ViewService(adapter, approvals, audit, allow_ddl=settings.allow_ddl)
+mcp = FastMCP("mysql")
+
+
+@mcp.tool()
+def mysql_search_schema(keyword: str):
+    """Search MySQL tables, views and columns by keyword."""
+    return adapter.search_schema(keyword, limit=settings.max_rows)
+
+
+@mcp.tool()
+def mysql_list_tables():
+    """List MySQL base tables in the configured database."""
+    return adapter.list_tables()
+
+
+@mcp.tool()
+def mysql_list_views():
+    """List MySQL views in the configured database."""
+    return adapter.list_views()
+
+
+@mcp.tool()
+def mysql_describe_table(table: str):
+    """Describe one MySQL table."""
+    return adapter.describe_table(table)
+
+
+@mcp.tool()
+def mysql_run_readonly_query(sql: str):
+    """Run one clean SELECT/WITH query on MySQL. Max rows are enforced."""
+    return adapter.run_readonly_query(sql, limit=settings.max_rows)
+
+
+@mcp.tool()
+def mysql_propose_write(sql: str, preview_select: str = ""):
+    """Propose INSERT/UPDATE/DELETE for human approval. Does not execute."""
+    return writes.propose(sql, preview_select=preview_select or None)
+
+
+@mcp.tool()
+def mysql_propose_view(view_name: str, select_sql: str, description: str = ""):
+    """Propose a clean vw_ view from one SELECT. Does not create it yet."""
+    return views.propose(view_name, select_sql, description=description)
+
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")

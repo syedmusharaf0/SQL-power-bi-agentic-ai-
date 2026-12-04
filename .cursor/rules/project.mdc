@@ -1,0 +1,17 @@
+---
+description: Enterprise Data Agent architecture and safety rules
+alwaysApply: true
+---
+
+# Project rules
+
+- Keep SQL Server, MySQL and Power BI modules separate.
+- SQL Server code lives in `src/enterprise_data_agent/sql/sqlserver.py`.
+- MySQL code lives in `src/enterprise_data_agent/sql/mysql.py`.
+- Power BI code lives in `src/enterprise_data_agent/powerbi/`.
+- The LangGraph agent may read and propose writes/views. It must never approve
+  or execute its own INSERT, UPDATE, DELETE or CREATE VIEW.
+- View names must start with `vw_`; production views use explicit columns.
+- Never commit `.env`, tokens, passwords, client secrets or connection strings.
+- Add or update unit tests for every guard, approval, SQL or DAX change.
+- Run `PYTHONPATH=src python -m unittest discover -s tests -v` before commit.
