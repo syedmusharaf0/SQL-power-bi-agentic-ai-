@@ -45,10 +45,6 @@ class BaseSqlAdapter(ABC):
     def create_or_replace_view_sql(self, view: str, select_sql: str) -> str:
         raise NotImplementedError
 
-    @abstractmethod
-    def drop_view_sql(self, view: str) -> str:
-        raise NotImplementedError
-
     def query_all(self, sql: str, params: tuple[Any, ...] = (), limit: int = 100) -> list[dict[str, Any]]:
         with self.connect() as db:
             cursor = db.cursor()

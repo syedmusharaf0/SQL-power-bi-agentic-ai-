@@ -26,6 +26,14 @@ class SqlGuardTests(unittest.TestCase):
         sql = "UPDATE job_data SET acc_amt=10 WHERE job_no='1001'"
         self.assertEqual(validate_write_sql(sql), sql)
 
+    def test_insert_ok(self):
+        sql = "INSERT INTO job_data (job_no, acc_amt) VALUES ('1002', 10)"
+        self.assertEqual(validate_write_sql(sql), sql)
+
+    def test_delete_proposal_is_disabled(self):
+        with self.assertRaisesRegex(SqlGuardError, "DELETE is disabled"):
+            validate_write_sql("DELETE FROM job_data WHERE job_no='1001'")
+
     def test_view_name_must_start_vw(self):
         with self.assertRaises(SqlGuardError):
             validate_view_name("dbo.project_cost", "dbo")

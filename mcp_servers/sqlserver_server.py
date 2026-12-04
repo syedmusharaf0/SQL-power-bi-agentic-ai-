@@ -55,7 +55,7 @@ def sqlserver_run_readonly_query(sql: str):
 
 @mcp.tool()
 def sqlserver_propose_write(sql: str, preview_select: str = ""):
-    """Propose INSERT/UPDATE/DELETE for human approval. Does not execute."""
+    """Propose INSERT/UPDATE for human approval. DELETE is disabled. Does not execute."""
     return writes.propose(sql, preview_select=preview_select or None)
 
 

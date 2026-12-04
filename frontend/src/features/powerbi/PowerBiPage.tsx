@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Play, RefreshCw, Send } from "lucide-react";
-import { api } from "../../lib/api";
+import { api, getAgentSessionId, newAgentSessionId } from "../../lib/api";
 import type { DataRow } from "../../types";
 import { DataTable, PageHeader, StateBlock, Tabs } from "../../components/ui";
 
@@ -15,6 +15,7 @@ export function PowerBiPage() {
   const [tab, setTab] = useState<Tab>("ask");
   const [question, setQuestion] = useState(examples[0]);
   const [answer, setAnswer] = useState("");
+  const [sessionId, setSessionId] = useState(() => getAgentSessionId("powerbi"));
   const [dax, setDax] = useState("EVALUATE\nTOPN(5, VALUES(Dim_Job[Project Name]))");
   const [rows, setRows] = useState<DataRow[]>([]);
   const [refreshStatus, setRefreshStatus] = useState<DataRow | null>(null);
@@ -72,14 +73,34 @@ export function PowerBiPage() {
               </button>
             ))}
           </div>
-          <button
-            className="primary-button"
-            type="button"
-            disabled={loading || !question.trim()}
-            onClick={() => run(async () => setAnswer((await api.askAgent("powerbi", question)).answer))}
-          >
-            <Send size={16} /> {loading ? "Working…" : "Ask agent"}
-          </button>
+          <p className="helper-text">
+            Memory is on for this agent session. It remembers at least the previous 10 turns.
+          </p>
+          <div className="button-row">
+            <button
+              className="primary-button"
+              type="button"
+              disabled={loading || !question.trim()}
+              onClick={() => run(async () => {
+                const result = await api.askAgent("powerbi", question, sessionId);
+                setSessionId(result.session_id);
+                setAnswer(result.answer);
+              })}
+            >
+              <Send size={16} /> {loading ? "Working…" : "Ask agent"}
+            </button>
+            <button
+              className="secondary-button"
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setSessionId(newAgentSessionId("powerbi"));
+                setAnswer("");
+              }}
+            >
+              New conversation
+            </button>
+          </div>
           {answer && <div className="answer-panel"><h2>Answer</h2><p>{answer}</p></div>}
         </section>
       )}

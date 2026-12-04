@@ -23,7 +23,7 @@ GROUP BY j.job_no, m.project_name
 ```
 
 The system previews sample rows, captures any previous view definition,
-stores rollback SQL, and waits for approval.
+and waits for approval. There is no DROP rollback because delete is disabled.
 
 ## Execute after approval
 

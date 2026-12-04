@@ -1,5 +1,6 @@
 import type {
   AgentModule,
+  AgentResponse,
   DataRow,
   Proposal,
   RowsResponse,
@@ -25,12 +26,45 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const post = <T>(path: string, body: unknown) =>
   request<T>(path, { method: "POST", body: JSON.stringify(body) });
 
+function createSessionId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `session-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+export function getAgentSessionId(module: AgentModule): string {
+  const key = `enterprise-data-agent-session-${module}`;
+  try {
+    const existing = window.localStorage.getItem(key);
+    if (existing) return existing;
+    const created = createSessionId();
+    window.localStorage.setItem(key, created);
+    return created;
+  } catch {
+    return createSessionId();
+  }
+}
+
+export function newAgentSessionId(module: AgentModule): string {
+  const created = createSessionId();
+  try {
+    window.localStorage.setItem(`enterprise-data-agent-session-${module}`, created);
+  } catch {
+    // The in-memory session ID still works for this page session.
+  }
+  return created;
+}
+
 export const api = {
   health: () => request<{ status: string }>("/api/system/health"),
   systemStatus: () => request<SystemStatus>("/api/system/status"),
 
-  askAgent: (module: AgentModule, question: string) =>
-    post<{ module: string; answer: string }>(`/api/agent/${module}/ask`, { question }),
+  askAgent: (module: AgentModule, question: string, sessionId: string) =>
+    post<AgentResponse>(`/api/agent/${module}/ask`, {
+      question,
+      session_id: sessionId,
+    }),
 
   sqlTables: (module: SqlModule) => request<RowsResponse>(`/api/${module}/tables`),
   sqlViews: (module: SqlModule) => request<RowsResponse>(`/api/${module}/views`),

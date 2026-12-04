@@ -23,9 +23,18 @@ export interface SystemStatus {
     allow_writes: boolean;
     allow_ddl: boolean;
     powerbi_allow_refresh: boolean;
+    delete_sql_enabled: boolean;
+    memory_enabled: boolean;
+    memory_history_limit: number;
     max_rows: number;
     max_affected_rows: number;
   };
+}
+
+export interface AgentResponse {
+  module: string;
+  session_id: string;
+  answer: string;
 }
 
 export interface Proposal {

@@ -23,9 +23,6 @@ class FakeAdapter:
     def create_or_replace_view_sql(self, view, select_sql):
         return f"CREATE OR REPLACE VIEW `{view}` AS {select_sql}"
 
-    def drop_view_sql(self, view):
-        return f"DROP VIEW IF EXISTS `{view}`"
-
     def execute_ddl(self, sql):
         self.executed.append(sql)
 
@@ -42,6 +39,7 @@ class ViewServiceTests(unittest.TestCase):
                 "SELECT job_no, SUM(acc_amt) AS total_cost FROM job_data GROUP BY job_no",
             )
             self.assertEqual(proposal["status"], "pending")
+            self.assertEqual(proposal["payload"]["rollback_sql"], "")
             with self.assertRaises(PermissionError):
                 service.execute_approved(proposal["id"], approver="syed")
             store.approve(proposal["id"], "syed")

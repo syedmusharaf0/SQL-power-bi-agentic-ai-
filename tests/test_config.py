@@ -13,6 +13,7 @@ class ConfigTests(unittest.TestCase):
             "MYSQL_DATABASE": "enterprise_demo",
             "POWERBI_WORKSPACE_ID": "workspace-1",
             "ALLOW_DDL": "false",
+            "MEMORY_HISTORY_LIMIT": "2",
         }
         with patch.dict(os.environ, env, clear=True):
             settings = Settings.from_env()
@@ -21,6 +22,9 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(settings.mysql.database, "enterprise_demo")
         self.assertEqual(settings.powerbi.workspace_id, "workspace-1")
         self.assertFalse(settings.allow_ddl)
+        self.assertTrue(settings.enable_memory)
+        # Minimum is 20 messages = previous 10 user/assistant turns.
+        self.assertEqual(settings.memory_history_limit, 20)
 
 
 if __name__ == "__main__":

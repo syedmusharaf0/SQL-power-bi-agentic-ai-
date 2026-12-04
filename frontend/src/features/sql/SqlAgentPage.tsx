@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Play, Search, Send } from "lucide-react";
-import { api } from "../../lib/api";
+import { api, getAgentSessionId, newAgentSessionId } from "../../lib/api";
 import type { DataRow, SqlModule } from "../../types";
 import { DataTable, PageHeader, StateBlock, Tabs } from "../../components/ui";
 
@@ -22,6 +22,7 @@ export function SqlAgentPage({
   const [tab, setTab] = useState<Tab>("ask");
   const [question, setQuestion] = useState(examples[0] ?? "");
   const [answer, setAnswer] = useState("");
+  const [sessionId, setSessionId] = useState(() => getAgentSessionId(module));
   const [keyword, setKeyword] = useState("job");
   const [table, setTable] = useState("");
   const [sql, setSql] = useState(defaultQuery);
@@ -81,17 +82,34 @@ export function SqlAgentPage({
               </button>
             ))}
           </div>
-          <button
-            className="primary-button"
-            type="button"
-            disabled={loading || !question.trim()}
-            onClick={() => run(async () => {
-              const result = await api.askAgent(module, question);
-              setAnswer(result.answer);
-            })}
-          >
-            <Send size={16} /> {loading ? "Working…" : "Ask agent"}
-          </button>
+          <p className="helper-text">
+            Memory is on for this agent session. It remembers at least the previous 10 turns.
+          </p>
+          <div className="button-row">
+            <button
+              className="primary-button"
+              type="button"
+              disabled={loading || !question.trim()}
+              onClick={() => run(async () => {
+                const result = await api.askAgent(module, question, sessionId);
+                setSessionId(result.session_id);
+                setAnswer(result.answer);
+              })}
+            >
+              <Send size={16} /> {loading ? "Working…" : "Ask agent"}
+            </button>
+            <button
+              className="secondary-button"
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setSessionId(newAgentSessionId(module));
+                setAnswer("");
+              }}
+            >
+              New conversation
+            </button>
+          </div>
           {answer && (
             <div className="answer-panel">
               <h2>Answer</h2>
@@ -216,7 +234,7 @@ export function SqlAgentPage({
 
           <article className="panel">
             <h2>Propose a write</h2>
-            <p className="panel-description">INSERT, UPDATE or DELETE only. UPDATE and DELETE require a WHERE clause.</p>
+            <p className="panel-description">INSERT or UPDATE only. DELETE is disabled. UPDATE requires a WHERE clause.</p>
             <label className="field-label" htmlFor={`${module}-write-sql`}>Write SQL</label>
             <textarea
               id={`${module}-write-sql`}

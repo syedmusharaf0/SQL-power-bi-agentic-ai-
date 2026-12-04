@@ -2,12 +2,15 @@
 
 Enterprise LangGraph + MCP data agent with **separate modules** for:
 
-- **SQL Server** — schema discovery, clean read queries, controlled CRUD proposals, view creation
-- **MySQL** — schema discovery, clean read queries, controlled CRUD proposals, view creation
+- **SQL Server** — schema discovery, clean read queries, controlled INSERT/UPDATE proposals, view creation
+- **MySQL** — schema discovery, clean read queries, controlled INSERT/UPDATE proposals, view creation
 - **Power BI** — governed DAX queries, refresh, refresh status, workspace/dataset/report metadata
 
 The agent can read and propose changes. It cannot approve its own writes.
-INSERT / UPDATE / DELETE and CREATE VIEW go through preview, human approval,
+DELETE is disabled completely: the agent must not delete data or views.
+Conversation memory is persistent per agent session and remembers at least
+the previous 10 turns by default.
+INSERT / UPDATE and CREATE VIEW go through preview, human approval,
 transaction/audit controls, and an admin execution step.
 
 ## Architecture
@@ -35,6 +38,7 @@ src/enterprise_data_agent/
   config.py          Environment settings, separated by module
   audit.py           JSONL audit log with secret redaction
   approvals.py       SQLite approval store
+  agent/memory.py    Persistent per-agent conversation memory
   sql/               SQL Server + MySQL adapters, guard, writes, views
   powerbi/           Power BI REST client + DAX validation
   agent/             LangGraph agent entry point
@@ -117,8 +121,8 @@ python -m enterprise_data_agent.admin approve <proposal-id> --approver syed
 python -m enterprise_data_agent.admin execute <proposal-id> --approver syed
 ```
 
-4. Execution is audited. View proposals keep the previous definition and a
-   rollback statement where available.
+4. Execution is audited. View proposals keep the previous definition where
+   available; there is no DROP rollback because delete is disabled.
 
 ## Power BI Desktop
 

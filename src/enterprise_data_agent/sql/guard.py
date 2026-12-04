@@ -2,8 +2,9 @@
 
 This is defence in depth, not a replacement for least-privilege database
 users. Read tools accept one SELECT/WITH statement. Write proposals accept
-one INSERT/UPDATE/DELETE statement, with WHERE required for UPDATE/DELETE.
-DDL is never accepted through the write path; views use the view workflow.
+one INSERT or UPDATE statement, with WHERE required for UPDATE. DELETE is
+disabled completely. DDL is never accepted through the write path; views use
+the view workflow.
 """
 from __future__ import annotations
 
@@ -15,7 +16,8 @@ BLOCKED_READ = {
     "truncate", "exec", "execute", "grant", "revoke", "into",
 }
 BLOCKED_WRITE = {
-    "create", "alter", "drop", "truncate", "exec", "execute", "grant", "revoke",
+    "delete", "merge", "create", "alter", "drop", "truncate", "exec",
+    "execute", "grant", "revoke",
 }
 
 
@@ -52,15 +54,17 @@ def validate_readonly_sql(sql: str) -> str:
 def validate_write_sql(sql: str) -> str:
     cleaned = clean_single_statement(sql)
     first = cleaned.split(None, 1)[0].lower()
-    if first not in {"insert", "update", "delete"}:
-        raise SqlGuardError("Only INSERT / UPDATE / DELETE proposals are allowed")
+    if first == "delete":
+        raise SqlGuardError("DELETE is disabled; this agent must not delete data")
+    if first not in {"insert", "update"}:
+        raise SqlGuardError("Only INSERT / UPDATE proposals are allowed")
     blocked = _words(cleaned) & BLOCKED_WRITE
     if blocked:
         raise SqlGuardError(f"Blocked keyword in write: {sorted(blocked)[0]}")
-    if first in {"update", "delete"}:
+    if first == "update":
         lowered = cleaned.lower()
         if " where " not in f" {lowered} ":
-            raise SqlGuardError("UPDATE / DELETE must have a WHERE clause")
+            raise SqlGuardError("UPDATE must have a WHERE clause")
         if re.search(r"where\s+(1\s*=\s*1|true)\b", lowered):
             raise SqlGuardError("WHERE 1=1 / WHERE TRUE is not allowed")
     return cleaned

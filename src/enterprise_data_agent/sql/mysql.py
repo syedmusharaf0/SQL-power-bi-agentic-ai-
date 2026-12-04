@@ -113,7 +113,3 @@ class MySqlAdapter(BaseSqlAdapter):
     def create_or_replace_view_sql(self, view: str, select_sql: str) -> str:
         _schema, obj = validate_view_name(view, self.default_schema or "db")
         return f"CREATE OR REPLACE VIEW `{obj}` AS\n{validate_readonly_sql(select_sql)}"
-
-    def drop_view_sql(self, view: str) -> str:
-        _schema, obj = validate_view_name(view, self.default_schema or "db")
-        return f"DROP VIEW IF EXISTS `{obj}`"

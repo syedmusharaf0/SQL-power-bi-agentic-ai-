@@ -69,6 +69,10 @@ class Settings:
     query_timeout_seconds: int = 30
     audit_log_path: str = "data/audit.jsonl"
     approval_db_path: str = "data/approvals.sqlite3"
+    enable_memory: bool = True
+    memory_db_path: str = "data/memory.sqlite3"
+    # 40 messages = at least the last 20 user/assistant turns.
+    memory_history_limit: int = 40
     allow_writes: bool = False
     allow_ddl: bool = False
     max_affected_rows: int = 1000
@@ -94,6 +98,10 @@ class Settings:
             query_timeout_seconds=_int("QUERY_TIMEOUT_SECONDS", 30),
             audit_log_path=os.getenv("AUDIT_LOG_PATH", "data/audit.jsonl"),
             approval_db_path=os.getenv("APPROVAL_DB_PATH", "data/approvals.sqlite3"),
+            enable_memory=_bool("ENABLE_MEMORY", True),
+            memory_db_path=os.getenv("MEMORY_DB_PATH", "data/memory.sqlite3"),
+            # Never go below 20 messages (10 previous turns) when memory is on.
+            memory_history_limit=max(20, min(_int("MEMORY_HISTORY_LIMIT", 40), 100)),
             allow_writes=_bool("ALLOW_WRITES", False),
             allow_ddl=_bool("ALLOW_DDL", False),
             max_affected_rows=_int("MAX_AFFECTED_ROWS", 1000),

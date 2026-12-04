@@ -34,11 +34,9 @@ class ViewService:
         except Exception:
             previous_definition = None
         preview_rows = self.adapter.run_readonly_query(cleaned_select, limit=20)
-        rollback_sql = (
-            previous_definition
-            if previous_definition
-            else self.adapter.drop_view_sql(qualified)
-        )
+        # No DROP rollback: this agent must not delete anything. When a view
+        # already exists, keep its previous definition for manual restore.
+        rollback_sql = previous_definition or ""
         proposal = self.approvals.create(
             kind="create_view",
             target=self.adapter.dialect,

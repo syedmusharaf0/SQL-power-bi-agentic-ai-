@@ -101,8 +101,3 @@ class SqlServerAdapter(BaseSqlAdapter):
         schema, obj = validate_view_name(view, self.default_schema)
         self._check_schema(schema)
         return f"CREATE OR ALTER VIEW [{schema}].[{obj}] AS\n{validate_readonly_sql(select_sql)}"
-
-    def drop_view_sql(self, view: str) -> str:
-        schema, obj = validate_view_name(view, self.default_schema)
-        self._check_schema(schema)
-        return f"DROP VIEW IF EXISTS [{schema}].[{obj}]"
